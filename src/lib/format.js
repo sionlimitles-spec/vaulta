@@ -1,19 +1,59 @@
-const rupiah = new Intl.NumberFormat('id-ID', {
-  style: 'currency',
-  currency: 'IDR',
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 0,
-})
+const CURRENCY_LOCALES = {
+  IDR: 'id-ID',
+  USD: 'en-US',
+  SGD: 'en-SG',
+  EUR: 'de-DE',
+  JPY: 'ja-JP',
+  MYR: 'ms-MY',
+}
 
+export const CURRENCIES = [
+  { code: 'IDR', label: 'Rupiah (IDR)' },
+  { code: 'USD', label: 'Dolar AS (USD)' },
+  { code: 'SGD', label: 'Dolar Singapura (SGD)' },
+  { code: 'EUR', label: 'Euro (EUR)' },
+  { code: 'JPY', label: 'Yen Jepang (JPY)' },
+  { code: 'MYR', label: 'Ringgit Malaysia (MYR)' },
+]
+
+export const CURRENCY_SYMBOLS = {
+  IDR: 'Rp',
+  USD: '$',
+  SGD: 'S$',
+  EUR: '€',
+  JPY: '¥',
+  MYR: 'RM',
+}
+
+const moneyFormatters = new Map()
 const plainNumber = new Intl.NumberFormat('id-ID')
 const dayMonth = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' })
-const monthYear = new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric' })
+const estimateDate = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
 
 const DAY = 86_400_000
 
+export function formatMoney(value, currency = 'IDR') {
+  const code = CURRENCY_LOCALES[currency] ? currency : 'IDR'
+  if (!moneyFormatters.has(code)) {
+    moneyFormatters.set(
+      code,
+      new Intl.NumberFormat(CURRENCY_LOCALES[code], {
+        style: 'currency',
+        currency: code,
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+      }),
+    )
+  }
+  return moneyFormatters.get(code).format(Number.isFinite(value) ? value : 0)
+}
+
 export function formatRupiah(value) {
-  const safe = Number.isFinite(value) ? value : 0
-  return rupiah.format(safe)
+  return formatMoney(value, 'IDR')
 }
 
 export function formatNumber(value) {
@@ -38,7 +78,7 @@ export function formatDay(isoDate) {
 }
 
 export function formatMonthYear(date) {
-  return monthYear.format(date)
+  return estimateDate.format(date)
 }
 
 export function percentOf(balance, target) {

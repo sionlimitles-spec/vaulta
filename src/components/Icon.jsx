@@ -27,6 +27,16 @@ export function PocketIcon({ name, className = 'h-5 w-5' }) {
     )
   }
 
+  if (name === 'piggy') {
+    return (
+      <svg viewBox="0 0 24 24" className={className} {...base}>
+        <path d="M5.2 10.2c.7-3.1 3.3-5 7.2-5 4.3 0 7.1 2.5 7.1 6.1 0 3.8-3 6.3-7.4 6.3-3.8 0-6.5-2-7.2-5.1" />
+        <path d="M5 9.5H3.5v4H5M8 5.9 7.2 3.8c1.6-.4 3 .1 3.8 1.2M9 18l-.4 2.2h3l.6-2M15 17.8l.4 2.4h3l-.7-3.2M19.5 10.5h1.3v3h-1.3" />
+        <path d="M15.8 9.2h.01" />
+      </svg>
+    )
+  }
+
   return (
     <svg viewBox="0 0 24 24" className={className} {...base}>
       <rect x="7" y="2.8" width="10" height="18.4" rx="2.6" />
@@ -85,6 +95,14 @@ export function AlertIcon({ className = 'h-5 w-5' }) {
     <svg viewBox="0 0 24 24" className={className} {...base}>
       <path d="M12 3.6 21 20H3L12 3.6Z" />
       <path d="M12 9.4v4.4M12 17h.01" />
+    </svg>
+  )
+}
+
+export function EditIcon({ className = 'h-4 w-4' }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} {...base}>
+      <path d="m14.5 5.5 4 4M4 20l4.2-.8L19.3 8.1a1.9 1.9 0 0 0 0-2.7l-.7-.7a1.9 1.9 0 0 0-2.7 0L4.8 15.8 4 20Z" />
     </svg>
   )
 }

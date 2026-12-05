@@ -1,8 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { formatNumber, formatRupiah, parseDigits } from '../lib/format'
-import { POCKETS } from '../lib/pockets'
+import { CURRENCY_SYMBOLS, formatMoney, formatNumber, parseDigits } from '../lib/format'
 import { CheckIcon, CloseIcon, PocketIcon } from './Icon'
 
 const MIN_AMOUNT = 1_000
@@ -17,7 +16,7 @@ function focusableWithin(root) {
   ).filter((element) => element.offsetParent !== null)
 }
 
-export default function TransactionModal({ open, presetPocket, onClose, onSubmit }) {
+export default function TransactionModal({ open, presetPocket, pockets, currency, onClose, onSubmit }) {
   const reduceMotion = useReducedMotion()
   const dialogRef = useRef(null)
   const amountRef = useRef(null)
@@ -26,7 +25,7 @@ export default function TransactionModal({ open, presetPocket, onClose, onSubmit
 
   const [amountDigits, setAmountDigits] = useState('')
   const [note, setNote] = useState('')
-  const [pocketId, setPocketId] = useState(presetPocket ?? POCKETS[0].id)
+  const [pocketId, setPocketId] = useState(presetPocket ?? pockets[0]?.id ?? '')
   const [errors, setErrors] = useState({})
 
   const titleId = useId()
@@ -38,7 +37,7 @@ export default function TransactionModal({ open, presetPocket, onClose, onSubmit
     openerRef.current = document.activeElement
     setAmountDigits('')
     setNote('')
-    setPocketId(presetPocket ?? POCKETS[0].id)
+    setPocketId(presetPocket ?? pockets[0]?.id ?? '')
     setErrors({})
 
     const previousOverflow = document.body.style.overflow
@@ -104,10 +103,10 @@ export default function TransactionModal({ open, presetPocket, onClose, onSubmit
     const nextErrors = {}
 
     if (amount === 0) nextErrors.amount = 'Jumlah setoran belum diisi.'
-    else if (amount < MIN_AMOUNT) nextErrors.amount = 'Minimal Rp 1.000 per setoran.'
+    else if (amount < MIN_AMOUNT) nextErrors.amount = `Minimal ${formatMoney(MIN_AMOUNT, currency)} per setoran.`
     else if (amount > MAX_AMOUNT) nextErrors.amount = 'Jumlah melebihi batas yang wajar.'
 
-    if (!POCKETS.some((pocket) => pocket.id === pocketId)) {
+    if (!pockets.some((pocket) => pocket.id === pocketId)) {
       nextErrors.pocket = 'Pilih kantong tujuan.'
     }
 
@@ -200,7 +199,7 @@ export default function TransactionModal({ open, presetPocket, onClose, onSubmit
                   className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-medium text-muted"
                   aria-hidden="true"
                 >
-                  Rp
+                  {CURRENCY_SYMBOLS[currency] ?? currency}
                 </span>
                 <input
                   id="tx-amount"
@@ -239,8 +238,8 @@ export default function TransactionModal({ open, presetPocket, onClose, onSubmit
 
               <fieldset className="mt-4">
                 <legend className="text-sm font-medium">Kantong tujuan</legend>
-                <div className="mt-2 grid grid-cols-1 gap-2">
-                  {POCKETS.map((pocket) => {
+                <div className="mt-2 grid max-h-60 grid-cols-1 gap-2 overflow-y-auto pr-1">
+                  {pockets.map((pocket) => {
                     const selected = pocket.id === pocketId
                     return (
                       <label
@@ -262,7 +261,7 @@ export default function TransactionModal({ open, presetPocket, onClose, onSubmit
                         <PocketIcon name={pocket.icon} className="h-4 w-4 shrink-0" />
                         <span className="min-w-0 truncate">{pocket.name}</span>
                         <span className="ml-auto shrink-0 text-xs font-normal text-muted">
-                          {formatRupiah(pocket.target)}
+                          {formatMoney(pocket.target, currency)}
                         </span>
                         {selected && <CheckIcon className="h-4 w-4 shrink-0" />}
                       </label>

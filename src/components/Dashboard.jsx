@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { formatDay, formatRupiah } from '../lib/format'
+import { CURRENCIES, formatDay, formatMoney } from '../lib/format'
 import { AlertIcon, DepositIcon, PlusIcon, TrashIcon } from './Icon'
 import CountUp from './CountUp'
 import PocketCard from './PocketCard'
@@ -101,8 +101,12 @@ export default function Dashboard({
   sampleCount,
   realCount,
   summary,
+  settings,
   dataError,
   onAdd,
+  onAddPocket,
+  onEditPocket,
+  onCurrencyChange,
   onDelete,
   onLoadSample,
   onClearSample,
@@ -151,7 +155,7 @@ export default function Dashboard({
           Total tabungan
         </h2>
         <p className="mt-1 font-display text-[clamp(2.1rem,9vw,3.1rem)] font-semibold leading-none tabular-nums">
-          <CountUp value={summary.total} />
+          <CountUp value={summary.total} currency={settings.currency} />
         </p>
 
         <div
@@ -173,7 +177,7 @@ export default function Dashboard({
 
         <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs">
           <p className="font-medium text-ink">{summary.totalPercent}% dari target gabungan</p>
-          <p className="text-muted">Target {formatRupiah(summary.totalTarget)}</p>
+          <p className="text-muted">Target {formatMoney(summary.totalTarget, settings.currency)}</p>
         </div>
       </section>
 
@@ -201,19 +205,30 @@ export default function Dashboard({
       )}
 
       <section aria-labelledby="pockets-title" className="mt-8">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h2 id="pockets-title" className="font-display text-lg font-semibold">
-            Kantong
-          </h2>
-          <p className="text-xs text-muted">Target dan estimasi per kantong</p>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div>
+            <h2 id="pockets-title" className="font-display text-lg font-semibold">
+              Kantong
+            </h2>
+            <p className="mt-0.5 text-xs text-muted">Target dan estimasi per kantong</p>
+          </div>
+          <button
+            type="button"
+            onClick={onAddPocket}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-500/40 bg-surface px-3 text-xs font-semibold text-ink shadow-neumorphic-sm hover:text-accent-strong"
+          >
+            <PlusIcon className="h-4 w-4" />
+            Tambah kantong
+          </button>
         </div>
         <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {summary.pockets.map((pocket, index) => (
+          {summary.pockets.map((pocket) => (
             <PocketCard
               key={pocket.id}
               pocket={pocket}
+              currency={settings.currency}
               onAdd={onAdd}
-              className={index === 2 ? 'sm:col-span-2 lg:col-span-1' : ''}
+              onEdit={onEditPocket}
             />
           ))}
         </div>
@@ -253,12 +268,12 @@ export default function Dashboard({
                     </p>
                   </div>
                   <p className="shrink-0 whitespace-nowrap font-display text-xs font-semibold tabular-nums text-accent-strong sm:text-sm">
-                    + {formatRupiah(entry.amount)}
+                    + {formatMoney(entry.amount, settings.currency)}
                   </p>
                   <button
                     type="button"
                     onClick={() => onDelete(entry)}
-                    aria-label={`Hapus setoran ${formatRupiah(entry.amount)} dari ${pocketNames.get(entry.pocketId) ?? 'kantong'}`}
+                    aria-label={`Hapus setoran ${formatMoney(entry.amount, settings.currency)} dari ${pocketNames.get(entry.pocketId) ?? 'kantong'}`}
                     title="Hapus setoran"
                     className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-muted transition-colors hover:bg-danger/10 hover:text-danger"
                   >
@@ -287,16 +302,32 @@ export default function Dashboard({
         </p>
 
         <div className="mt-4">
+          <label htmlFor="currency" className="text-sm font-semibold">Mata uang</label>
+          <select
+            id="currency"
+            className="field mt-1.5 sm:max-w-xs"
+            value={settings.currency}
+            onChange={(event) => onCurrencyChange(event.target.value)}
+          >
+            {CURRENCIES.map((currency) => (
+              <option key={currency.code} value={currency.code}>{currency.label}</option>
+            ))}
+          </select>
+          <p className="mt-1.5 text-xs text-muted">
+            Pilihan ini mengubah format nominal, bukan mengonversi nilai setoran.
+          </p>
+        </div>
+
+        <div className="mt-4">
           <h2 className="text-sm font-semibold">Cadangkan data</h2>
           <p className="mt-0.5 text-xs text-muted">
-            Ekspor ke berkas JSON, atau impor cadangan dari perangkat lain.
+            Cadangan mencakup kantong, setoran, foto, dan pengaturan. Impor menggabungkan data serta memakai mata uang dari cadangan.
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={onExport}
-              disabled={transactions.length === 0}
-              className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-500/40 bg-surface px-4 text-xs font-semibold text-ink shadow-neumorphic-sm transition-colors hover:text-accent-strong disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+              className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-500/40 bg-surface px-4 text-xs font-semibold text-ink shadow-neumorphic-sm transition-colors hover:text-accent-strong"
             >
               Ekspor data
             </button>
@@ -322,11 +353,11 @@ export default function Dashboard({
           )}
         </div>
 
-        {transactions.length > 0 &&
+        {summary.pockets.length > 0 &&
           (confirmClear ? (
             <div className="mt-3 rounded-2xl border border-danger/30 bg-danger/5 p-3">
               <p className="text-xs text-ink">
-                Hapus semua setoran? Tindakan ini tidak bisa dibatalkan.
+                Hapus semua data? Kantong, setoran, dan pengaturan akan dikembalikan ke awal.
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <button

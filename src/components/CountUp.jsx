@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { animate, useReducedMotion } from 'framer-motion'
-import { formatRupiah } from '../lib/format'
+import { formatMoney } from '../lib/format'
 
-export default function CountUp({ value, className = '' }) {
+export default function CountUp({ value, currency = 'IDR', className = '' }) {
   const reduceMotion = useReducedMotion()
   const current = useRef(reduceMotion ? value : 0)
   const [display, setDisplay] = useState(current.current)
@@ -29,10 +29,10 @@ export default function CountUp({ value, className = '' }) {
   return (
     <span className={className}>
       <span data-countup-visible aria-hidden="true">
-        {formatRupiah(display)}
+        {formatMoney(display, currency)}
       </span>
       <span data-countup-final className="sr-only">
-        {formatRupiah(value)}
+        {formatMoney(value, currency)}
       </span>
     </span>
   )

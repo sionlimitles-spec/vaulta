@@ -1,5 +1,15 @@
 export const STORAGE_KEY = 'vaulta:v1'
 
+export const DEFAULT_SETTINGS = { currency: 'IDR' }
+
+export const DEFAULT_REMINDER = {
+  frequency: 'off',
+  time: '09:00',
+  weekday: 1,
+  monthday: 1,
+  lastNotifiedAt: null,
+}
+
 export const POCKETS = [
   {
     id: 'darurat',
@@ -7,6 +17,8 @@ export const POCKETS = [
     target: 20_000_000,
     icon: 'shield',
     note: 'Jaring pengaman enam bulan biaya hidup.',
+    photo: null,
+    reminder: { ...DEFAULT_REMINDER },
   },
   {
     id: 'liburan',
@@ -14,6 +26,8 @@ export const POCKETS = [
     target: 8_000_000,
     icon: 'plane',
     note: 'Perjalanan akhir tahun.',
+    photo: null,
+    reminder: { ...DEFAULT_REMINDER },
   },
   {
     id: 'gadget',
@@ -21,8 +35,14 @@ export const POCKETS = [
     target: 5_000_000,
     icon: 'device',
     note: 'Pengganti perangkat kerja.',
+    photo: null,
+    reminder: { ...DEFAULT_REMINDER },
   },
 ]
+
+export function createDefaultPockets() {
+  return POCKETS.map((pocket) => ({ ...pocket, reminder: { ...pocket.reminder } }))
+}
 
 const daysAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString()
 

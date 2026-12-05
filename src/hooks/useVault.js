@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { POCKETS, createSampleData } from '../lib/pockets'
-import { loadState, saveState } from '../lib/storage'
+import {
+  DEFAULT_SETTINGS,
+  createDefaultPockets,
+  createSampleData,
+} from '../lib/pockets'
+import { loadState, sanitizePocket, saveState } from '../lib/storage'
 import { formatMonthYear, percentOf } from '../lib/format'
 
 const DAY = 86_400_000
@@ -30,13 +34,13 @@ function estimateFor(items, balance, target) {
   }
 }
 
-function buildSummary(transactions) {
-  const grouped = new Map(POCKETS.map((pocket) => [pocket.id, []]))
+function buildSummary(transactions, pockets) {
+  const grouped = new Map(pockets.map((pocket) => [pocket.id, []]))
   for (const entry of transactions) {
     grouped.get(entry.pocketId)?.push(entry)
   }
 
-  const pockets = POCKETS.map((pocket) => {
+  const summaries = pockets.map((pocket) => {
     const items = grouped.get(pocket.id)
     const balance = items.reduce((sum, item) => sum + item.amount, 0)
     return {
@@ -48,16 +52,23 @@ function buildSummary(transactions) {
     }
   })
 
-  const total = pockets.reduce((sum, pocket) => sum + pocket.balance, 0)
-  const totalTarget = pockets.reduce((sum, pocket) => sum + pocket.target, 0)
+  const total = summaries.reduce((sum, pocket) => sum + pocket.balance, 0)
+  const totalTarget = summaries.reduce((sum, pocket) => sum + pocket.target, 0)
 
-  return { pockets, total, totalTarget, totalPercent: percentOf(total, totalTarget) }
+  return { pockets: summaries, total, totalTarget, totalPercent: percentOf(total, totalTarget) }
+}
+
+function makePocketId() {
+  const suffix = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`
+  return `pocket-${suffix}`
 }
 
 export function useVault() {
   const [boot] = useState(loadState)
   const [status, setStatus] = useState(boot.ok ? 'loading' : 'error')
   const [transactions, setTransactions] = useState(() => boot.data?.transactions ?? [])
+  const [pockets, setPockets] = useState(() => boot.data?.pockets ?? createDefaultPockets())
+  const [settings, setSettings] = useState(() => boot.data?.settings ?? DEFAULT_SETTINGS)
   const [storageError, setStorageError] = useState(null)
 
   useEffect(() => {
@@ -68,9 +79,9 @@ export function useVault() {
 
   useEffect(() => {
     if (status !== 'ready') return
-    const saved = saveState({ transactions })
+    const saved = saveState({ transactions, pockets, settings })
     setStorageError(saved ? null : 'Perubahan tidak bisa disimpan di perangkat ini.')
-  }, [transactions, status])
+  }, [transactions, pockets, settings, status])
 
   const addTransaction = useCallback(({ amount, note, pocketId }) => {
     const entry = {
@@ -85,8 +96,50 @@ export function useVault() {
     return entry
   }, [])
 
+  const addPocket = useCallback((payload) => {
+    const pocket = sanitizePocket({ ...payload, id: makePocketId() })
+    if (!pocket) return null
+    setPockets((previous) => [...previous, pocket])
+    return pocket
+  }, [])
+
+  const updatePocket = useCallback((id, payload) => {
+    const pocket = sanitizePocket({ ...payload, id })
+    if (!pocket) return null
+    setPockets((previous) => previous.map((item) => (item.id === id ? pocket : item)))
+    return pocket
+  }, [])
+
+  const removePocket = useCallback(
+    (id) => {
+      if (pockets.length <= 1 || transactions.some((entry) => entry.pocketId === id)) return false
+      setPockets((previous) => previous.filter((pocket) => pocket.id !== id))
+      return true
+    },
+    [pockets.length, transactions],
+  )
+
+  const updateCurrency = useCallback((currency) => {
+    setSettings({ currency })
+  }, [])
+
+  const markReminderNotified = useCallback((id, at) => {
+    setPockets((previous) =>
+      previous.map((pocket) =>
+        pocket.id === id
+          ? { ...pocket, reminder: { ...pocket.reminder, lastNotifiedAt: at } }
+          : pocket,
+      ),
+    )
+  }, [])
+
   const loadSample = useCallback(() => {
     const sample = createSampleData()
+    setPockets((previous) => {
+      const ids = new Set(previous.map((pocket) => pocket.id))
+      const missing = createDefaultPockets().filter((pocket) => !ids.has(pocket.id))
+      return [...previous, ...missing]
+    })
     // Entri contoh lama diganti, setoran asli tetap dipertahankan.
     setTransactions((previous) => [...sample, ...previous.filter((entry) => !entry.sample)])
   }, [])
@@ -97,6 +150,8 @@ export function useVault() {
 
   const clearAll = useCallback(() => {
     setTransactions([])
+    setPockets(createDefaultPockets())
+    setSettings(DEFAULT_SETTINGS)
   }, [])
 
   const removeTransaction = useCallback(
@@ -114,25 +169,40 @@ export function useVault() {
     )
   }, [])
 
-  const importTransactions = useCallback(
-    (entries) => {
-      const existing = new Set(transactions.map((entry) => entry.id))
-      const seen = new Set()
-      const fresh = []
-
-      for (const entry of entries) {
-        if (existing.has(entry.id) || seen.has(entry.id)) continue
-        seen.add(entry.id)
-        fresh.push(entry)
+  const importBackup = useCallback(
+    (backup) => {
+      const existingPockets = new Set(pockets.map((pocket) => pocket.id))
+      const seenPockets = new Set()
+      const freshPockets = []
+      for (const pocket of backup.pockets) {
+        if (existingPockets.has(pocket.id) || seenPockets.has(pocket.id)) continue
+        seenPockets.add(pocket.id)
+        freshPockets.push(pocket)
       }
 
-      setTransactions((previous) => [...previous, ...fresh])
-      return { added: fresh.length, skipped: entries.length - fresh.length }
+      const existingTransactions = new Set(transactions.map((entry) => entry.id))
+      const seenTransactions = new Set()
+      const freshTransactions = []
+      for (const entry of backup.transactions) {
+        if (existingTransactions.has(entry.id) || seenTransactions.has(entry.id)) continue
+        seenTransactions.add(entry.id)
+        freshTransactions.push(entry)
+      }
+
+      setPockets((previous) => [...previous, ...freshPockets])
+      setTransactions((previous) => [...previous, ...freshTransactions])
+      setSettings(backup.settings)
+      return {
+        added: freshTransactions.length,
+        skipped: backup.transactions.length - freshTransactions.length,
+        pocketsAdded: freshPockets.length,
+        pocketsSkipped: backup.pockets.length - freshPockets.length,
+      }
     },
-    [transactions],
+    [pockets, transactions],
   )
 
-  const summary = useMemo(() => buildSummary(transactions), [transactions])
+  const summary = useMemo(() => buildSummary(transactions, pockets), [transactions, pockets])
   const sortedTransactions = useMemo(
     () => [...transactions].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)),
     [transactions],
@@ -147,13 +217,20 @@ export function useVault() {
     bootError: boot.ok ? null : boot.reason,
     storageError,
     transactions: sortedTransactions,
+    pockets,
+    settings,
     sampleCount,
     realCount: transactions.length - sampleCount,
     summary,
     addTransaction,
+    addPocket,
+    updatePocket,
+    removePocket,
+    updateCurrency,
+    markReminderNotified,
     removeTransaction,
     restoreTransaction,
-    importTransactions,
+    importBackup,
     loadSample,
     clearSample,
     clearAll,

@@ -37,7 +37,7 @@ export default function Toast({ toast, onDismiss }) {
               type="button"
               onClick={onDismiss}
               aria-label="Tutup notifikasi"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-slate-500/10 hover:text-ink"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-slate-500/10 hover:text-ink"
             >
               <CloseIcon className="h-4 w-4" />
             </button>

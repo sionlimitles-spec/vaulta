@@ -1,13 +1,19 @@
-import { sanitizeTransactions } from './storage'
+import {
+  sanitizePockets,
+  sanitizeSettings,
+  sanitizeTransactions,
+} from './storage'
 
 const MAX_ENTRIES = 5_000
 
-export function createBackup(transactions) {
+export function createBackup({ transactions, pockets, settings }) {
   return JSON.stringify(
     {
       app: 'vaulta',
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
+      settings,
+      pockets,
       transactions,
     },
     null,
@@ -39,18 +45,23 @@ export function readBackup(raw) {
     return { ok: false, reason: 'Berkas bukan JSON yang valid.' }
   }
 
-  if (!parsed || !Array.isArray(parsed.transactions)) {
-    return { ok: false, reason: 'Berkas tidak berisi daftar setoran Vaulta.' }
+  if (!parsed || (!Array.isArray(parsed.transactions) && !Array.isArray(parsed.pockets))) {
+    return { ok: false, reason: 'Berkas tidak berisi data Vaulta yang dikenali.' }
   }
 
-  if (parsed.transactions.length > MAX_ENTRIES) {
+  const rawTransactions = Array.isArray(parsed.transactions) ? parsed.transactions : []
+  if (rawTransactions.length > MAX_ENTRIES) {
     return { ok: false, reason: 'Berkas berisi lebih dari 5.000 setoran.' }
   }
 
-  const transactions = sanitizeTransactions(parsed.transactions)
-  if (!transactions.length) {
-    return { ok: false, reason: 'Tidak ada setoran yang bisa dibaca dari berkas ini.' }
-  }
+  const transactions = sanitizeTransactions(rawTransactions)
+  const pockets = sanitizePockets(parsed.pockets)
+  const pocketIds = new Set(pockets.map((pocket) => pocket.id))
 
-  return { ok: true, transactions }
+  return {
+    ok: true,
+    transactions: transactions.filter((entry) => pocketIds.has(entry.pocketId)),
+    pockets,
+    settings: sanitizeSettings(parsed.settings),
+  }
 }
