@@ -4,6 +4,9 @@ Aplikasi tabungan pribadi dengan tiga kantong tetap: Dana Darurat, Liburan, dan 
 
 Semua data disimpan di `localStorage` perangkat. Tidak ada akun, tidak ada server, tidak ada pelacakan.
 
+- Aplikasi langsung: https://vaulta-tabungan.netlify.app
+- Kode sumber: https://github.com/sionlimitles-spec/vaulta
+
 ## Menjalankan
 
 ```bash
@@ -48,6 +51,7 @@ src/
 - Palet: permukaan `#E2E8F0`, tinta `#1E293B`, aksen indigo `#4F46E5`, plus merah `#B91C1C` khusus galat. Rasio teks tinta 11,87:1, teks sekunder 6,15:1, aksen 5,10:1, putih di atas aksen 6,29:1.
 - Tipografi: Sora untuk angka dan judul karena bentuk geometrisnya tegas, Manrope untuk teks isi karena lebih tenang di ukuran kecil. Keduanya di-host sendiri, tanpa permintaan ke pihak ketiga.
 - Dial: ENERGY 2, RHYTHM 2, MOTION 2. Titik fokus tiap layar adalah saldo total.
+- FAB diletakkan di kiri bawah karena badge "Powered by Netlify" menempati sudut kanan bawah dan akan menutupi tombol utama. Sheet modal juga menyisakan ruang bawah agar tombol simpan tetap bisa ditekan saat badge aktif.
 
 ## Batasan yang diketahui
 
@@ -58,4 +62,4 @@ src/
 
 ## Verifikasi
 
-Suite Playwright + axe di `/data/data/com.termux/files/usr/tmp/opencode/te-test/vaulta-test.js` menjalankan 91 pemeriksaan: hitung naik dari nol, skala hover 1.05 dan tekan 0.95, buka/tutup modal, Escape, focus trap, pemulihan fokus, validasi, pemisah ribuan, hapus setoran dan Urungkan, ekspor JSON, impor dan duplikat, berkas impor rusak, persistensi setelah muat ulang, data contoh, data tercampur, data rusak, `prefers-reduced-motion`, axe WCAG 2 A/AA tanpa pelanggaran, serta lebar 320/375/768/1024/1440 tanpa overflow horizontal dan target sentuh minimal 44px.
+Suite Playwright + axe di `/data/data/com.termux/files/usr/tmp/opencode/te-test/vaulta-test.js` menjalankan 91 pemeriksaan: hitung naik dari nol, skala hover 1.05 dan tekan 0.95, buka/tutup modal, Escape, focus trap, pemulihan fokus, validasi, pemisah ribuan, hapus setoran dan Urungkan, ekspor JSON, impor dan duplikat, berkas impor rusak, persistensi setelah muat ulang, data contoh, data tercampur, data rusak, `prefers-reduced-motion`, axe WCAG 2 A/AA tanpa pelanggaran, serta lebar 320/375/768/1024/1440 tanpa overflow horizontal dan target sentuh minimal 44px. Suite yang sama dijalankan terhadap build lokal dan URL produksi, keduanya 91/91 lulus.

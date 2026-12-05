@@ -364,7 +364,7 @@ export default function Dashboard({
         type="button"
         onClick={() => onAdd()}
         aria-haspopup="dialog"
-        className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-4 z-40 inline-flex h-14 w-14 items-center justify-center gap-2 rounded-2xl border border-accent-strong/60 bg-accent p-0 text-sm font-semibold text-white shadow-lg sm:bottom-8 sm:right-8 sm:h-auto sm:w-auto sm:min-h-[56px] sm:px-5"
+        className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] left-4 z-40 inline-flex h-14 w-14 items-center justify-center gap-2 rounded-2xl border border-accent-strong/60 bg-accent p-0 text-sm font-semibold text-white shadow-lg sm:bottom-8 sm:left-8 sm:h-auto sm:w-auto sm:min-h-[56px] sm:px-5"
         whileHover={reduceMotion ? undefined : { scale: 1.05 }}
         whileTap={reduceMotion ? undefined : { scale: 0.95 }}
         transition={{ type: 'spring', stiffness: 400, damping: 22 }}

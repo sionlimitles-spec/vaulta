@@ -146,7 +146,7 @@ export default function TransactionModal({ open, presetPocket, onClose, onSubmit
             aria-labelledby={titleId}
             aria-describedby={descriptionId}
             onKeyDown={handleKeyDown}
-            className="relative max-h-[92dvh] w-full overflow-y-auto rounded-t-card border border-slate-500/30 bg-surface px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-5 shadow-neumorphic sm:max-w-lg sm:rounded-card sm:p-6"
+            className="relative max-h-[92dvh] w-full overflow-y-auto rounded-t-card border border-slate-500/30 bg-surface px-5 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-5 shadow-neumorphic sm:max-w-lg sm:rounded-card sm:p-6"
             initial={reduceMotion ? { opacity: 0 } : { y: '100%', opacity: 0 }}
             animate={reduceMotion ? { opacity: 1 } : { y: 0, opacity: 1 }}
             exit={reduceMotion ? { opacity: 0 } : { y: '100%', opacity: 0 }}
