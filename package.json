@@ -1,0 +1,33 @@
+{
+  "name": "vaulta",
+  "version": "1.0.0",
+  "description": "Aplikasi tabungan tiga kantong dengan target dan estimasi waktu, tersimpan lokal di perangkat.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173"
+  },
+  "keywords": [
+    "tabungan",
+    "react",
+    "vite",
+    "tailwind",
+    "framer-motion"
+  ],
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.0",
+    "@fontsource-variable/sora": "^5.3.0",
+    "framer-motion": "^15.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "autoprefixer": "^10.7.1",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^3.4.19",
+    "vite": "^8.4.1"
+  },
+  "private": true
+}
